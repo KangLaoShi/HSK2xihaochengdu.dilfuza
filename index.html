@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dilfuza 老师汉语课堂</title>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 引入 Babel 用于解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* 确保中文字体显示正常 */
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent; /* 移除移动端点击高亮 */
+        }
+        /* 自定义滚动条样式，让移动端列表滚动更顺滑 */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- 图标组件定义 (替代 lucide-react) ---
+        const IconBase = ({ children, className }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width="24" 
+                height="24" 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const Volume2 = (props) => <IconBase {...props}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></IconBase>;
+        const Star = (props) => <IconBase {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></IconBase>;
+        const Heart = (props) => <IconBase {...props}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></IconBase>;
+        const ThumbsUp = (props) => <IconBase {...props}><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z"/></IconBase>;
+        const CheckCircle = (props) => <IconBase {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></IconBase>;
+        const MinusCircle = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></IconBase>;
+        const AlertCircle = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></IconBase>;
+        const ArrowUp = (props) => <IconBase {...props}><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></IconBase>;
+        const MessageCircle = (props) => <IconBase {...props}><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></IconBase>;
+        const XCircle = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></IconBase>;
+        const ThumbsDown = (props) => <IconBase {...props}><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z"/></IconBase>;
+        const XOctagon = (props) => <IconBase {...props}><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></IconBase>;
+        const Zap = (props) => <IconBase {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></IconBase>;
+        const Frown = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></IconBase>;
+
+
+        // --- 主应用组件 ---
+        const ExpressionApp = () => {
+          const [selectedExpr, setSelectedExpr] = useState(null);
+          const [activeScenario, setActiveScenario] = useState('clothes'); 
+
+          // Style object
+          const handwrittenStyle = {
+            fontFamily: '"KaiTi", "STKaiti", "楷体", "楷体_GB2312", "SimKai", serif',
+            fontWeight: 'bold'
+          };
+
+          // Expressions Data (Added missing "uzbek" property to fix rendering bugs)
+          const expressions = [
+            {
+              id: 1,
+              word: "最",
+              pinyin: "zuì",
+              uzbek: "Eng",
+              intensity: 100,
+              color: "bg-red-500",
+              textColor: "text-red-600",
+              icon: <Star className="w-full h-full" />,
+              descCn: "顶级程度，没有比这更强的",
+              descEn: "Superlative, nothing is stronger.",
+              descUz: "Eng yuqori daraja, bundan kuchlisi yo'q."
+            },
+            {
+              id: 11,
+              word: "太...了",
+              pinyin: "tài...le",
+              uzbek: "Juda ...",
+              intensity: 95,
+              color: "bg-rose-500",
+              textColor: "text-rose-600",
+              icon: <Zap className="w-full h-full" />,
+              descCn: "表示程度极高，常带感叹语气",
+              descEn: "Extremely high degree, often with exclamation.",
+              descUz: "Juda yuqori daraja, odatda undov bilan."
+            },
+            {
+              id: 2,
+              word: "非常",
+              pinyin: "fēicháng",
+              uzbek: "Juda (kuchli)",
+              intensity: 90,
+              color: "bg-pink-500",
+              textColor: "text-pink-600",
+              icon: <Heart className="w-full h-full" />,
+              descCn: "程度很深，比'很'强",
+              descEn: "Extremely strong, stronger than 'Hěn'.",
+              descUz: "Juda kuchli, 'Hěn'dan kuchliroq."
+            },
+            {
+              id: 3,
+              word: "很",
+              pinyin: "hěn",
+              uzbek: "Juda",
+              intensity: 75,
+              color: "bg-orange-500",
+              textColor: "text-orange-600",
+              icon: <ThumbsUp className="w-full h-full" />,
+              descCn: "常用的高程度",
+              descEn: "Very common high degree.",
+              descUz: "Ko'p ishlatiladigan yuqori daraja."
+            },
+            {
+              id: 4,
+              word: "挺",
+              pinyin: "tǐng",
+              uzbek: "Ancha",
+              intensity: 70,
+              color: "bg-amber-400",
+              textColor: "text-amber-600",
+              icon: <ArrowUp className="w-full h-full" />,
+              descCn: "口语常用，表示程度较高",
+              descEn: "Common in spoken language, quite high.",
+              descUz: "Og'zaki nutqda, ancha yuqori."
+            },
+            {
+              id: 5,
+              word: "不错",
+              pinyin: "bùcuò",
+              uzbek: "Yomon emas / Yaxshi",
+              intensity: 65,
+              color: "bg-green-500",
+              textColor: "text-green-600",
+              icon: <CheckCircle className="w-full h-full" />,
+              descCn: "正向评价，比'还可以'好",
+              descEn: "Positive, better than 'Okay'.",
+              descUz: "Ijobiy, 'Hái kěyǐ'dan yaxshiroq."
+            },
+            {
+              id: 6,
+              word: "还可以 / 还行 / 还好",
+              pinyin: "hái kěyǐ",
+              uzbek: "Bo'ladi",
+              intensity: 50,
+              color: "bg-blue-400",
+              textColor: "text-blue-600",
+              icon: <MinusCircle className="w-full h-full" />,
+              descCn: "不好也不坏，勉强接受",
+              descEn: "Not bad, passable.",
+              descUz: "Yomon emas, o'rtacha."
+            },
+            {
+              id: 7,
+              word: "有点",
+              pinyin: "yǒudiǎn",
+              uzbek: "Biroz / Ozgina",
+              intensity: 30,
+              color: "bg-gray-400",
+              textColor: "text-gray-600",
+              icon: <AlertCircle className="w-full h-full" />,
+              descCn: "轻微程度，常用于消极语境",
+              descEn: "Slight degree, usually negative.",
+              descUz: "Biroz, odatda salbiy ma'noda."
+            },
+            {
+              id: 8,
+              word: "不",
+              pinyin: "bù",
+              uzbek: "Yo'q / Emas",
+              intensity: 10,
+              color: "bg-slate-500",
+              textColor: "text-slate-600",
+              icon: <XCircle className="w-full h-full" />,
+              descCn: "否定",
+              descEn: "Negation (No / Not).",
+              descUz: "Inkor (Yo'q / Emas)."
+            },
+            {
+              id: 9,
+              word: "很不",
+              pinyin: "hěn bù",
+              uzbek: "Uncha ... emas",
+              intensity: 0,
+              color: "bg-slate-700",
+              textColor: "text-slate-800",
+              icon: <ThumbsDown className="w-full h-full" />,
+              descCn: "强调否定",
+              descEn: "Strong negation (Not very).",
+              descUz: "Kuchli inkor (Juda ... emas)."
+            },
+            {
+              id: 10,
+              word: "非常不",
+              pinyin: "fēicháng bù",
+              uzbek: "Umuman ... emas",
+              intensity: -10,
+              color: "bg-slate-900",
+              textColor: "text-slate-950",
+              icon: <XOctagon className="w-full h-full" />,
+              descCn: "完全/强烈否定",
+              descEn: "Extremely strong negation.",
+              descUz: "O'ta kuchli inkor (Umuman ... emas)."
+            },
+            {
+              id: 12,
+              word: "最不",
+              pinyin: "zuì bù",
+              uzbek: "Eng ... emas",
+              intensity: -20,
+              color: "bg-slate-950",
+              textColor: "text-slate-900",
+              icon: <Frown className="w-full h-full" />,
+              descCn: "最低程度，最反感",
+              descEn: "Lowest degree, most disliked.",
+              descUz: "Eng past daraja, umuman yoqtirmaslik."
+            }
+          ];
+
+          // Scenarios Data
+          const scenarios = {
+            clothes: {
+              id: 'clothes',
+              name: "买衣服",
+              uzbekLabel: "Kiyimlar",
+              question: "A: 你觉得这件衣服漂亮吗？",
+              questionPinyin: "nǐ juéde zhè jiàn yīfu piàoliang ma?",
+              questionUzbek: "Sizningcha, bu kiyim chiroylimi?",
+            },
+            hanzi: {
+              id: 'hanzi',
+              name: "写汉字",
+              uzbekLabel: "Ierogliflar",
+              question: "A: 你喜欢写汉字吗？",
+              questionPinyin: "nǐ xǐhuan xiě hànzì ma?",
+              questionUzbek: "Siz xitoy iyerogliflarini yozishni yoqtirasizmi?",
+            },
+            fish: {
+              id: 'fish',
+              name: "吃鱼",
+              uzbekLabel: "Baliq",
+              question: "A: 你喜欢吃鱼吗？",
+              questionPinyin: "nǐ xǐhuan chī yú ma?",
+              questionUzbek: "Siz baliq yeyishni yoqtirasizmi?",
+            },
+            coffee: {
+              id: 'coffee',
+              name: "喝咖啡",
+              uzbekLabel: "Kofe",
+              question: "A: 你喜欢喝咖啡吗？",
+              questionPinyin: "nǐ xǐhuan hē kāfēi ma?",
+              questionUzbek: "Siz kofe ichishni yoqtirasizmi?",
+            },
+            travel: {
+              id: 'travel',
+              name: "旅游",
+              uzbekLabel: "Sayohat",
+              question: "A: 你喜欢旅游吗？",
+              questionPinyin: "nǐ xǐhuan lǚyóu ma?",
+              questionUzbek: "Siz sayohat qilishni yoqtirasizmi?",
+            },
+            movie: {
+              id: 'movie',
+              name: "看电影",
+              uzbekLabel: "Kino",
+              question: "A: 你喜欢看电影吗？",
+              questionPinyin: "nǐ xǐhuan kàn diànyǐng ma?",
+              questionUzbek: "Siz kino ko'rishni yoqtirasizmi?",
+            },
+            basketball: {
+              id: 'basketball',
+              name: "打篮球",
+              uzbekLabel: "Basketbol",
+              question: "A: 你喜欢打篮球吗？",
+              questionPinyin: "nǐ xǐhuan dǎ lánqiú ma?",
+              questionUzbek: "Siz basketbol o'ynashni yoqtirasizmi?",
+            },
+            chinesefood: {
+              id: 'chinesefood',
+              name: "吃中国菜",
+              uzbekLabel: "Xitoy taomlari",
+              question: "A: 你喜欢吃中国菜吗？",
+              questionPinyin: "nǐ xǐhuan chī zhōngguó cài ma?",
+              questionUzbek: "Siz Xitoy taomlarini yeyishni yoqtirasizmi?",
+            }
+          };
+
+          const handleSpeak = (text) => {
+            if ('speechSynthesis' in window) {
+              const utterance = new SpeechSynthesisUtterance(text);
+              utterance.lang = 'zh-CN';
+              utterance.rate = 0.9;
+              window.speechSynthesis.cancel();
+              window.speechSynthesis.speak(utterance);
+            }
+          };
+
+          const handleScenarioChange = (key) => {
+            setActiveScenario(key);
+            if (scenarios[key]) {
+                handleSpeak(scenarios[key].name);
+            }
+          };
+
+          const generateResponse = (expr, scenarioKey) => {
+            let hanzi = "";
+            let pinyin = "";
+            const w = expr.word;
+            const p = expr.pinyin;
+
+            const isNegative = w.includes("不") && !w.includes("不错");
+            const isSlightlyNegative = w.includes("有点");
+            const isTaiLe = w === "太...了";
+            
+            if (scenarioKey === 'clothes') {
+              if (isSlightlyNegative) {
+                hanzi = `B: ${w} 难看。`;
+                pinyin = `B: ${p} nánkàn.`;
+              } else if (isTaiLe) {
+                hanzi = `B: 太 漂亮 了。`;
+                pinyin = `B: tài piàoliang le.`;
+              } else if (w.includes("挺")) {
+                hanzi = `B: ${w} 漂亮 的。`;
+                pinyin = `B: ${p} piàoliang de.`;
+              } else if (w.includes("不错")) {
+                hanzi = `B: 这件衣服 ${w}。`;
+                pinyin = `B: zhè jiàn yīfu ${p}.`;
+              } else if (w.includes("还可以")) {
+                hanzi = `B: ${w}。`;
+                pinyin = `B: ${p}.`;
+              } else {
+                hanzi = `B: ${w} 漂亮。`;
+                pinyin = `B: ${p} piàoliang.`;
+              }
+            } 
+            else if (scenarioKey === 'hanzi') {
+                if (isSlightlyNegative) {
+                    hanzi = `B: ${w} 难。`; 
+                    pinyin = `B: ${p} nán.`;
+                } else if (isTaiLe) {
+                    hanzi = `B: 太 喜欢 了。`;
+                    pinyin = `B: tài xǐhuan le.`;
+                } else if (w.includes("不错")) {
+                    hanzi = `B: 写得 ${w}。`;
+                    pinyin = `B: xiě de ${p}.`;
+                } else if (w.includes("挺")) {
+                    hanzi = `B: ${w} 喜欢 的。`;
+                    pinyin = `B: ${p} xǐhuan de.`;
+                } else if (w.includes("还可以")) {
+                    hanzi = `B: ${w}。`;
+                    pinyin = `B: ${p}.`;
+                } else {
+                    hanzi = `B: ${w} 喜欢。`;
+                    pinyin = `B: ${p} xǐhuan.`;
+                }
+            }
+            else if (['fish', 'chinesefood', 'coffee'].includes(scenarioKey)) {
+                const isDrink = scenarioKey === 'coffee';
+                const qualityAdj = isDrink ? "好喝" : "好吃";
+                const qualityAdjPinyin = isDrink ? "hǎohē" : "hǎochī";
+                
+                let negativeAdj = "";
+                let negativeAdjPinyin = "";
+                if (scenarioKey === 'coffee') { negativeAdj = "苦"; negativeAdjPinyin = "kǔ"; }
+                else if (scenarioKey === 'fish') { negativeAdj = "腥"; negativeAdjPinyin = "xīng"; }
+                else { negativeAdj = "油"; negativeAdjPinyin = "yóu"; }
+
+                if (isSlightlyNegative) {
+                     hanzi = `B: ${w} ${negativeAdj}。`;
+                     pinyin = `B: ${p} ${negativeAdjPinyin}.`;
+                } else if (isTaiLe) {
+                     hanzi = `B: 太 喜欢 了。`;
+                     pinyin = `B: tài xǐhuan le.`;
+                } else if (w.includes("不错")) {
+                     hanzi = `B: 味道 ${w}。`;
+                     pinyin = `B: wèidào ${p}.`;
+                } else if (w.includes("挺")) {
+                     hanzi = `B: ${w} ${qualityAdj} 的。`;
+                     pinyin = `B: ${p} ${qualityAdjPinyin} de.`;
+                } else if (w.includes("还可以")) {
+                     hanzi = `B: ${w}。`;
+                     pinyin = `B: ${p}.`;
+                } else {
+                     hanzi = `B: ${w} 喜欢。`;
+                     pinyin = `B: ${p} xǐhuan.`;
+                }
+            }
+            else if (scenarioKey === 'movie') {
+                if (isSlightlyNegative) {
+                    hanzi = `B: ${w} 无聊。`;
+                    pinyin = `B: ${p} wúliáo.`;
+                } else if (isTaiLe) {
+                    hanzi = `B: 太 喜欢 了。`;
+                    pinyin = `B: tài xǐhuan le.`;
+                } else if (w.includes("不错")) {
+                    hanzi = `B: 电影 ${w}。`;
+                    pinyin = `B: diànyǐng ${p}.`;
+                } else if (w.includes("挺")) {
+                    hanzi = `B: ${w} 好看 的。`;
+                    pinyin = `B: ${p} hǎokàn de.`;
+                } else if (w.includes("还可以")) {
+                    hanzi = `B: ${w}。`;
+                    pinyin = `B: ${p}.`;
+                } else {
+                    hanzi = `B: ${w} 喜欢。`;
+                    pinyin = `B: ${p} xǐhuan.`;
+                }
+            }
+            else {
+                // Default activity logic (travel, basketball)
+                if (isSlightlyNegative) {
+                    hanzi = `B: ${w} 累。`;
+                    pinyin = `B: ${p} lèi.`;
+                } else if (isTaiLe) {
+                    hanzi = `B: 太 喜欢 了。`;
+                    pinyin = `B: tài xǐhuan le.`;
+                } else if (w.includes("不错")) {
+                    if (scenarioKey === 'basketball') {
+                        hanzi = `B: 打得 ${w}。`;
+                        pinyin = `B: dǎ de ${p}.`;
+                    } else {
+                        hanzi = `B: 风景 ${w}。`;
+                        pinyin = `B: fēngjǐng ${p}.`;
+                    }
+                } else if (w.includes("挺")) {
+                    hanzi = `B: ${w} 喜欢 的。`;
+                    pinyin = `B: ${p} xǐhuan de.`;
+                } else if (w.includes("还可以")) {
+                    hanzi = `B: ${w}。`;
+                    pinyin = `B: ${p}.`;
+                } else {
+                    hanzi = `B: ${w} 喜欢。`;
+                    pinyin = `B: ${p} xǐhuan.`;
+                }
+            }
+            return { hanzi, pinyin };
+          };
+
+          useEffect(() => {
+            setSelectedExpr(expressions[1]);
+          }, []);
+
+          const currentResponse = selectedExpr ? generateResponse(selectedExpr, activeScenario) : null;
+
+          return (
+            <div className="bg-slate-50 font-sans text-slate-800 pb-8">
+              {/* Header / Title Bar - 手机端紧凑优化 */}
+              <div className="bg-white py-2 px-3 md:py-3 md:px-8 shadow-sm border-b border-slate-100 sticky top-0 z-50">
+                <div className="max-w-4xl mx-auto flex items-center gap-2 md:gap-3">
+                  {/* Custom Red Icon with Handwritten 'Han' */}
+                  <div className="w-8 h-8 md:w-10 md:h-10 bg-[#DE2910] rounded-md md:rounded-lg flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+                     <span className="text-white text-lg md:text-2xl select-none" style={handwrittenStyle}>汉</span>
+                  </div>
+                  
+                  {/* Text Content */}
+                  <div className="flex flex-col justify-center">
+                    <h1 className="text-base md:text-lg font-bold text-slate-800 tracking-tight leading-tight">
+                      Dilfuza 老师汉语课堂
+                    </h1>
+                    <p className="text-slate-500 text-[10px] md:text-xs font-medium leading-tight mt-0">
+                      Dilfuza Kāng lǎo shī bilan xitoy tilini o'rganmiz
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-2 md:p-8">
+                <div className="max-w-4xl mx-auto flex flex-col gap-4 md:gap-6">
+                  
+                  {/* Upper Section: Vocabulary Scale + Detail Card */}
+                  <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-8 items-stretch">
+                    
+                    {/* Left: Vocabulary Scale */}
+                    <div className="bg-white rounded-xl md:rounded-2xl shadow-lg p-2 md:p-6 border border-slate-100 h-64 md:h-auto overflow-hidden flex flex-col">
+                      <h2 className="text-sm md:text-2xl font-bold text-center mb-2 md:mb-6 text-slate-700">
+                        表达喜好
+                        <span className="block text-[10px] md:text-sm font-normal text-slate-400 mt-0.5">Daraja so'zlari</span>
+                      </h2>
+
+                      {/* Scrollable list */}
+                      <div className="flex-1 overflow-y-auto custom-scrollbar relative pr-1 md:pr-0 space-y-1.5 md:space-y-3">
+                        {/* Guide Line */}
+                        <div className="absolute left-4 md:left-8 top-2 bottom-2 w-0.5 md:w-1 bg-gradient-to-b from-red-500 via-yellow-400 to-gray-300 rounded-full opacity-30 pointer-events-none"></div>
+
+                        {expressions.map((item) => {
+                          const isSelected = selectedExpr?.id === item.id;
+                          return (
+                            <div 
+                              key={item.id}
+                              onClick={() => {
+                                setSelectedExpr(item);
+                                handleSpeak(item.word);
+                              }}
+                              className={`relative flex items-center p-1.5 md:p-3 rounded-lg md:rounded-xl cursor-pointer transition-all duration-300 border-2 ${isSelected ? 'border-slate-300 shadow-sm bg-slate-50' : 'border-transparent hover:bg-slate-50'}`}
+                            >
+                              {/* Icon Size Mobile: w-8 h-8, Desktop: w-16 h-16 */}
+                              <div className={`w-8 h-8 md:w-16 md:h-16 rounded-full flex items-center justify-center text-white shadow-sm shrink-0 z-10 p-1.5 md:p-3 ${item.color} transition-transform duration-300 ${isSelected ? 'scale-105 ring-1 md:ring-4 ring-white' : ''}`}>
+                                {item.icon}
+                              </div>
+
+                              <div className="ml-2 md:ml-4 flex-1 min-w-0">
+                                <div className="flex justify-between items-baseline">
+                                  <h3 className="text-sm md:text-xl font-bold truncate">{item.word}</h3>
+                                  <span className="hidden md:inline text-xs font-semibold text-slate-400 uppercase tracking-wider">{item.pinyin}</span>
+                                </div>
+                                <div className="flex flex-col text-[10px] md:text-sm text-slate-500 mt-0 md:mt-0.5 truncate">
+                                  <span className="text-indigo-600 font-medium truncate">{item.uzbek}</span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Right: Detail Card */}
+                    <div className={`bg-white rounded-xl md:rounded-2xl shadow-lg p-3 md:p-6 border-t-4 md:border-t-8 transition-colors duration-300 h-64 md:h-full flex flex-col justify-center ${selectedExpr ? selectedExpr.color.replace('bg-', 'border-') : 'border-gray-300'}`}>
+                      <div className="text-center w-full">
+                        <div>
+                          <h1 className="text-2xl md:text-4xl font-black mt-0 md:mt-1 mb-1">{selectedExpr?.word}</h1>
+                          <p className="text-sm md:text-lg text-slate-500 mb-2">{selectedExpr?.pinyin}</p>
+                          
+                          <div className="bg-slate-50 rounded-lg p-1.5 md:p-3 inline-block mx-auto mt-1 md:mt-2 px-3 md:px-4">
+                             <p className="text-indigo-600 font-bold text-sm md:text-lg">{selectedExpr?.uzbek}</p>
+                          </div>
+                          
+                          <div className="mt-2 md:mt-4 space-y-1 md:space-y-2 text-center px-1">
+                            <p className="text-slate-600 font-medium text-xs md:text-base leading-tight">{selectedExpr?.descCn}</p>
+                            <p className="hidden md:block text-slate-500 text-xs md:text-sm">{selectedExpr?.descEn}</p>
+                            <p className="text-indigo-600/80 text-[10px] md:text-sm font-medium leading-tight">{selectedExpr?.descUz}</p>
+                          </div>
+                        </div>
+                        
+                        <div className="flex justify-center mt-3 md:mt-8">
+                           <button 
+                            onClick={() => handleSpeak(selectedExpr?.word)}
+                            className="flex items-center gap-1 md:gap-2 bg-slate-800 text-white px-3 py-1.5 md:px-6 md:py-2 rounded-full hover:bg-slate-700 active:scale-95 transition-all shadow-lg text-xs md:text-base"
+                          >
+                            <Volume2 className="w-3 h-3 md:w-5 md:h-5" />
+                            发音
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+
+                  {/* Lower Section: Dialogue Simulator */}
+                  <div className="bg-white rounded-xl md:rounded-2xl shadow-xl p-4 md:p-6 flex flex-col relative overflow-hidden w-full">
+                    <div className="absolute top-0 left-0 w-full h-1 md:h-2 bg-gradient-to-r from-blue-400 to-indigo-500"></div>
+                    
+                    <div className="flex justify-between items-center mb-4 md:mb-6 mt-1">
+                      <h3 className="text-base md:text-lg font-bold flex items-center gap-2">
+                        <MessageCircle className="text-indigo-500 w-5 h-5 md:w-6 md:h-6" />
+                        对话练习
+                      </h3>
+                    </div>
+                    
+                    {/* Scenario Selection Grid */}
+                    <div className="grid grid-cols-3 md:grid-cols-4 gap-2 mb-4 md:mb-6 bg-slate-50 p-2 rounded-lg md:rounded-xl max-h-32 md:max-h-48 overflow-y-auto custom-scrollbar">
+                      {Object.values(scenarios).map((scenario) => {
+                        const isActive = activeScenario === scenario.id;
+                        return (
+                          <button
+                            key={scenario.id}
+                            onClick={() => handleScenarioChange(scenario.id)}
+                            className={`px-1 py-1.5 md:px-2 md:py-2 rounded-md md:rounded-lg text-xs font-medium transition-all text-center flex flex-col items-center justify-center gap-0.5 md:gap-1 ${isActive ? 'bg-white text-indigo-600 shadow-md ring-1 ring-indigo-100' : 'text-slate-500 hover:bg-slate-200'}`}
+                          >
+                            <span className="text-xs md:text-sm font-bold truncate w-full">{scenario.name}</span>
+                            <span className="text-[10px] md:text-xs opacity-80 truncate w-full">{scenario.uzbekLabel}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Chat Bubbles */}
+                    <div className="space-y-3 md:space-y-4">
+                      
+                      {/* Person A */}
+                      <div className="flex gap-2 md:gap-3">
+                        <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold shrink-0 text-sm md:text-base">A</div>
+                        <div className="bg-indigo-50 rounded-xl md:rounded-2xl rounded-tl-none p-3 md:p-4 max-w-[85%]">
+                          <p className="font-medium text-base md:text-lg text-slate-800 mb-0.5">{scenarios[activeScenario].question}</p>
+                          <p className="text-xs md:text-sm text-slate-500">{scenarios[activeScenario].questionPinyin}</p>
+                          <p className="text-[10px] md:text-xs text-indigo-500 font-medium mt-1 pt-1 border-t border-indigo-100">
+                            {scenarios[activeScenario].questionUzbek}
+                          </p>
+                          <button 
+                            onClick={() => handleSpeak(scenarios[activeScenario].question)}
+                            className="mt-1 md:mt-2 text-indigo-400 hover:text-indigo-600"
+                          >
+                            <Volume2 className="w-4 h-4 md:w-4 md:h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Person B (Dynamic) */}
+                      <div className="flex gap-2 md:gap-3 flex-row-reverse">
+                        <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold shrink-0 text-sm md:text-base">B</div>
+                        <div className={`rounded-xl md:rounded-2xl rounded-tr-none p-3 md:p-4 max-w-[85%] transition-colors duration-300 ${selectedExpr ? 'bg-emerald-50' : 'bg-gray-50'}`}>
+                          {selectedExpr && currentResponse ? (
+                            <>
+                               <p className={`font-bold text-lg md:text-xl mb-0.5 md:mb-1 ${selectedExpr.textColor}`}>
+                                {currentResponse.hanzi}
+                               </p>
+                               <p className="text-xs md:text-sm text-emerald-800 font-medium opacity-80 mb-1 md:mb-2">
+                                {currentResponse.pinyin}
+                               </p>
+                               <div className="text-[10px] md:text-xs text-slate-400 flex items-center gap-1 border-t border-emerald-200/50 pt-1 md:pt-2">
+                                 <span>(使用 "{selectedExpr.word}" - {selectedExpr.uzbek})</span>
+                               </div>
+                               <button 
+                                onClick={() => handleSpeak(currentResponse.hanzi.replace("B: ", ""))}
+                                className="mt-1 md:mt-2 text-emerald-500 hover:text-emerald-700"
+                              >
+                                <Volume2 className="w-4 h-4 md:w-4 md:h-4" />
+                              </button>
+                            </>
+                          ) : (
+                            <p className="text-slate-400 italic text-xs md:text-sm">
+                              请选择左侧的一个词来回答... <br/> 
+                              Select a word... <br/>
+                              So'z tanlang...
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ExpressionApp />);
+    </script>
+</body>
+</html>
